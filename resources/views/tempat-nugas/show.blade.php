@@ -30,6 +30,16 @@
             </div>
         @endif
 
+        @if($errors->any())
+            <div class="mb-6 p-4 bg-red-100 text-red-700 rounded-md">
+                <ul>
+                    @foreach($errors->all() as $error)
+                        <li>- {{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
         <div class="bg-white rounded-lg shadow-md overflow-hidden mb-8">
             @if($tempatNugas->image)
                 <img src="{{ asset('storage/' . $tempatNugas->image) }}" alt="{{ $tempatNugas->name }}" class="w-full h-96 object-cover">
@@ -39,7 +49,13 @@
 
             <div class="p-8">
                 <div class="flex justify-between items-start mb-4">
-                    <h1 class="text-3xl font-bold text-gray-800">{{ $tempatNugas->name }}</h1>
+                    <div>
+                        <h1 class="text-3xl font-bold text-gray-800 mb-2">{{ $tempatNugas->name }}</h1>
+                        <div class="flex items-center gap-2 text-sm text-gray-600">
+                            <span class="bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded font-bold">⭐ {{ $totalReviews > 0 ? number_format($averageRating, 1) : 'Belum ada rating' }}</span>
+                            <span>({{ $totalReviews }} ulasan)</span>
+                        </div>
+                    </div>
                     <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-semibold">{{ $tempatNugas->city }}</span>
                 </div>
 
@@ -87,6 +103,77 @@
                     <div>
                         <h3 class="font-bold text-gray-800 mb-2">💰 Harga</h3>
                         <p class="text-gray-600 text-sm">Harga Min: <strong>{{ $tempatNugas->harga_min ? 'Rp ' . number_format($tempatNugas->harga_min, 0, ',', '.') : '-' }}</strong></p>
+                    </div>
+                </div>
+
+                <!-- Reviews Section -->
+                <div class="mt-10 border-t pt-8">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-6">Ulasan & Rating ({{ $totalReviews }})</h2>
+
+                    @auth
+                        @php
+                            $userReview = $tempatNugas->reviews->where('user_id', auth()->id())->first();
+                        @endphp
+
+                        @if(!$userReview)
+                            <div class="bg-gray-50 p-6 rounded-lg mb-8">
+                                <h3 class="font-bold text-gray-700 mb-4">Tulis Ulasan Anda</h3>
+                                <form action="{{ route('reviews.store', $tempatNugas->id) }}" method="POST">
+                                    @csrf
+                                    <div class="mb-4">
+                                        <label class="block text-sm font-bold text-gray-700 mb-1">Rating (1 - 5)</label>
+                                        <select name="rating" required class="w-full md:w-48 px-3 py-2 border border-gray-300 rounded-md">
+                                            <option value="5">⭐⭐⭐⭐⭐ (5)</option>
+                                            <option value="4">⭐⭐⭐⭐ (4)</option>
+                                            <option value="3">⭐⭐⭐ (3)</option>
+                                            <option value="2">⭐⭐ (2)</option>
+                                            <option value="1">⭐ (1)</option>
+                                        </select>
+                                    </div>
+                                    <div class="mb-4">
+                                        <label class="block text-sm font-bold text-gray-700 mb-1">Komentar / Pengalaman</label>
+                                        <textarea name="comment" rows="3" required placeholder="Bagaimana suasana dan fasilitasnya untuk nugas?" class="w-full px-3 py-2 border border-gray-300 rounded-md"></textarea>
+                                    </div>
+                                    <button type="submit" class="bg-blue-600 text-white font-bold px-4 py-2 rounded-md hover:bg-blue-700">Kirim Ulasan</button>
+                                </form>
+                            </div>
+                        @else
+                            <div class="mb-8 p-4 bg-blue-50 text-blue-800 rounded-md text-sm">
+                                Anda sudah memberikan ulasan untuk tempat ini.
+                            </div>
+                        @endif
+                    @else
+                        <p class="mb-8 text-gray-600 text-sm">Silakan <a href="{{ route('login') }}" class="text-blue-600 underline">login</a> untuk menulis ulasan.</p>
+                    @endauth
+
+                    <!-- Review List -->
+                    <div class="space-y-4">
+                        @forelse($tempatNugas->reviews as $review)
+                            <div class="bg-gray-50 p-4 rounded-lg flex justify-between items-start">
+                                <div>
+                                    <div class="flex items-center gap-2 mb-1">
+                                        <strong class="text-gray-800">{{ $review->user->name ?? 'User' }}</strong>
+                                        <span class="text-yellow-500 text-sm">
+                                            @for($i = 0; $i < $review->rating; $i++) ⭐ @endfor
+                                        </span>
+                                    </div>
+                                    <p class="text-gray-600 text-sm">{{ $review->comment }}</p>
+                                    <span class="text-gray-400 text-xs mt-2 block">{{ $review->created_at->diffForHumans() }}</span>
+                                </div>
+
+                                @auth
+                                    @if(auth()->id() === $review->user_id || auth()->user()->role === 'admin')
+                                        <form action="{{ route('reviews.destroy', $review->id) }}" method="POST" onsubmit="return confirm('Hapus ulasan ini?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="text-red-600 hover:text-red-800 text-xs font-semibold">Hapus</button>
+                                        </form>
+                                    @endif
+                                @endauth
+                            </div>
+                        @empty
+                            <p class="text-gray-500 text-sm">Belum ada ulasan untuk tempat nugas ini.</p>
+                        @endforelse
                     </div>
                 </div>
             </div>
