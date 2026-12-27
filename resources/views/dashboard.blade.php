@@ -1,12 +1,9 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - Tempat Nugas</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-</head>
-<body class="bg-gray-100 min-h-screen flex flex-col items-center justify-center">
+@extends('layouts.app')
+
+@section('title', 'Dashboard - Tempat Nugas')
+
+@section('content')
+<div class="flex items-center justify-center min-h-[75vh] px-4 py-8">
     <div class="bg-white p-8 rounded-lg shadow-md w-full max-w-lg text-center">
         <h1 class="text-2xl font-bold mb-4 text-gray-800">Selamat Datang, {{ auth()->user()->name }}!</h1>
         <p class="text-gray-600 mb-2">Email: <strong>{{ auth()->user()->email }}</strong></p>
@@ -19,5 +16,5 @@
             </button>
         </form>
     </div>
-</body>
-</html>
+</div>
+@endsection
