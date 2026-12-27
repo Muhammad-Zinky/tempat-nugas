@@ -1,12 +1,9 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login - Tempat Nugas</title>
-    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-</head>
-<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+@extends('layouts.app')
+
+@section('title', 'Login - Tempat Nugas')
+
+@section('content')
+<div class="flex items-center justify-center min-h-[75vh] px-4 py-8">
     <div class="bg-white p-8 rounded-lg shadow-md w-full max-w-md">
         <h1 class="text-2xl font-bold mb-6 text-center text-gray-800">Login Tempat Nugas</h1>
 
@@ -50,5 +47,5 @@
             Belum punya akun? <a href="{{ route('register') }}" class="text-blue-600 hover:underline">Register di sini</a>
         </p>
     </div>
-</body>
-</html>
+</div>
+@endsection
