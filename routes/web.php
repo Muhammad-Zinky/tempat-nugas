@@ -31,6 +31,10 @@ Route::middleware('auth')->group(function () {
     Route::get('/tempat-nugas/{id}/edit', [TempatNugasController::class, 'edit'])->name('tempat-nugas.edit')->whereNumber('id');
     Route::put('/tempat-nugas/{id}', [TempatNugasController::class, 'update'])->name('tempat-nugas.update')->whereNumber('id');
     Route::delete('/tempat-nugas/{id}', [TempatNugasController::class, 'destroy'])->name('tempat-nugas.destroy')->whereNumber('id');
+
+    // Review routes
+    Route::post('/tempat-nugas/{id}/reviews', [\App\Http\Controllers\ReviewController::class, 'store'])->name('reviews.store')->whereNumber('id');
+    Route::delete('/reviews/{id}', [\App\Http\Controllers\ReviewController::class, 'destroy'])->name('reviews.destroy')->whereNumber('id');
 });
 
 // Public Tempat Nugas routes
