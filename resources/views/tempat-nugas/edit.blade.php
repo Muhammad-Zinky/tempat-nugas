@@ -5,6 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Edit Tempat Nugas - Admin</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <style>
+        #picker-map { height: 350px; width: 100%; border-radius: 0.5rem; }
+    </style>
 </head>
 <body class="bg-gray-100 min-h-screen py-10">
     <div class="max-w-3xl mx-auto bg-white p-8 rounded-lg shadow-md">
@@ -42,15 +47,21 @@
                     class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500">{{ old('address', $tempatNugas->address) }}</textarea>
             </div>
 
+            <!-- Map Picker -->
+            <div class="mb-4">
+                <label class="block text-gray-700 font-bold mb-2">Pilih Lokasi di Peta (Klik pada peta untuk memperbarui Lat & Lng)</label>
+                <div id="picker-map" class="mb-2 border border-gray-300"></div>
+            </div>
+
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                 <div>
                     <label class="block text-gray-700 font-bold mb-2">Latitude (Wajib, -90 s/d 90)</label>
-                    <input type="number" step="any" name="latitude" value="{{ old('latitude', $tempatNugas->latitude) }}" required
+                    <input type="number" step="any" id="latitude" name="latitude" value="{{ old('latitude', $tempatNugas->latitude) }}" required
                         class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500">
                 </div>
                 <div>
                     <label class="block text-gray-700 font-bold mb-2">Longitude (Wajib, -180 s/d 180)</label>
-                    <input type="number" step="any" name="longitude" value="{{ old('longitude', $tempatNugas->longitude) }}" required
+                    <input type="number" step="any" id="longitude" name="longitude" value="{{ old('longitude', $tempatNugas->longitude) }}" required
                         class="w-full px-3 py-2 border border-gray-300 rounded-md focus:ring-2 focus:ring-blue-500">
                 </div>
             </div>
@@ -123,5 +134,40 @@
             </div>
         </form>
     </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const latInput = document.getElementById('latitude');
+            const lngInput = document.getElementById('longitude');
+
+            const initialLat = latInput.value ? parseFloat(latInput.value) : -6.2088;
+            const initialLng = lngInput.value ? parseFloat(lngInput.value) : 106.8456;
+
+            const map = L.map('picker-map').setView([initialLat, initialLng], 14);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+
+            let marker = L.marker([initialLat, initialLng]).addTo(map);
+
+            map.on('click', function(e) {
+                const lat = e.latlng.lat.toFixed(7);
+                const lng = e.latlng.lng.toFixed(7);
+
+                latInput.value = lat;
+                lngInput.value = lng;
+
+                if (marker) {
+                    marker.setLatLng([lat, lng]);
+                } else {
+                    marker = L.marker([lat, lng]).addTo(map);
+                }
+            });
+        });
+    </script>
 </body>
 </html>
