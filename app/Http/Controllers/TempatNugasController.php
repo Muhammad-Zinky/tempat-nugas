@@ -3,15 +3,25 @@
 namespace App\Http\Controllers;
 
 use App\Models\TempatNugas;
+use App\Services\RecommendationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class TempatNugasController extends Controller
 {
-    // Public: List all tempat nugas
+    // Public: List all tempat nugas with recommendation scoring
     public function index(Request $request)
     {
+        $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'weights' => ['nullable', 'array', 'size:5'],
+            'weights.*' => ['numeric', 'min:0'],
+            'target_time' => ['nullable', 'date_format:H:i'],
+            'user_lat' => ['nullable', 'numeric', 'between:-90,90'],
+            'user_lng' => ['nullable', 'numeric', 'between:-180,180'],
+        ]);
+
         $query = TempatNugas::query();
 
         if ($request->filled('search')) {
@@ -23,18 +33,43 @@ class TempatNugasController extends Controller
             });
         }
 
-        $tempatNugasList = $query->latest()->paginate(9)->withQueryString();
+        $places = $query->get()->toArray();
 
-        return view('tempat-nugas.index', compact('tempatNugasList'));
+        // Default weights: [distance, price, wifi, outlets, noise]
+        $weights = $request->input('weights', [0.2, 0.2, 0.2, 0.2, 0.2]);
+        $weights = array_map('floatval', $weights);
+
+        $userLat = $request->input('user_lat');
+        $userLng = $request->input('user_lng');
+        $targetTime = $request->input('target_time');
+
+        $recommendationService = new RecommendationService();
+        $result = $recommendationService->getRecommendations(
+            $places,
+            $weights,
+            $userLat !== null ? (float)$userLat : null,
+            $userLng !== null ? (float)$userLng : null,
+            $targetTime
+        );
+
+        $rankedPlaces = $result['ranked_places'];
+        $closedPlaces = $result['closed_places'];
+
+        return view('tempat-nugas.index', compact('rankedPlaces', 'closedPlaces', 'weights'));
     }
 
     // Public: Show detail tempat nugas
     public function show($id)
     {
-        $tempatNugas = TempatNugas::with(['user', 'reviews.user'])->findOrFail($id);
+        $tempatNugas = TempatNugas::with(['user'])->findOrFail($id);
 
-        $averageRating = $tempatNugas->reviews->avg('rating');
-        $totalReviews = $tempatNugas->reviews->count();
+        $averageRating = 0;
+        $totalReviews = 0;
+        if (class_exists(\App\Models\Review::class)) {
+            $tempatNugas->load('reviews.user');
+            $averageRating = $tempatNugas->reviews->avg('rating');
+            $totalReviews = $tempatNugas->reviews->count();
+        }
 
         return view('tempat-nugas.show', compact('tempatNugas', 'averageRating', 'totalReviews'));
     }
