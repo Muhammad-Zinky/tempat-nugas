@@ -15,11 +15,21 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $adminEmail = config('admin.email');
+        $adminPassword = config('admin.password');
+        $adminName = config('admin.name', 'Administrator');
 
-        User::factory()->create([
-            'name' => 'Test User',
-            'email' => 'test@example.com',
-        ]);
+        if (empty($adminEmail) || empty($adminPassword)) {
+            throw new \Exception('Admin email and password must be set in environment variables (ADMIN_EMAIL, ADMIN_PASSWORD). Seeder aborted.');
+        }
+
+        User::updateOrCreate(
+            ['email' => $adminEmail],
+            [
+                'name' => $adminName,
+                'password' => bcrypt($adminPassword),
+                'role' => 'admin',
+            ]
+        );
     }
 }
