@@ -31,9 +31,12 @@ class TempatNugasController extends Controller
     // Public: Show detail tempat nugas
     public function show($id)
     {
-        $tempatNugas = TempatNugas::with(['user'])->findOrFail($id);
+        $tempatNugas = TempatNugas::with(['user', 'reviews.user'])->findOrFail($id);
 
-        return view('tempat-nugas.show', compact('tempatNugas'));
+        $averageRating = $tempatNugas->reviews->avg('rating');
+        $totalReviews = $tempatNugas->reviews->count();
+
+        return view('tempat-nugas.show', compact('tempatNugas', 'averageRating', 'totalReviews'));
     }
 
     // Admin: Show create form
