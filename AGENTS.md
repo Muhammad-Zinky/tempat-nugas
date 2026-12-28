@@ -9,3 +9,9 @@ Web rekomendasi tempat nugas. Stack Laravel, nanti mesin skor pakai Rust (Axum).
 
 ## Tahap 1
 Login, data tempat nugas, dan review.
+
+## Progres
+- Selesai: login/role admin, data tempat, review, peta,
+  skor rekomendasi (RecommendationService)
+- Berikutnya: tahap 3 status ramai real-time (Laravel Reverb),
+  tahap 4 skor di Rust (Axum), tahap 5 ringkasan review AI
