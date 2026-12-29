@@ -29,4 +29,9 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+
+    public function crowdReports()
+    {
+        return $this->hasMany(CrowdReport::class);
+    }
 }
