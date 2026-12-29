@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CrowdReportController;
+use App\Http\Controllers\ReviewController;
 use App\Http\Controllers\TempatNugasController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,10 +35,17 @@ Route::middleware('auth')->group(function () {
     Route::delete('/tempat-nugas/{id}', [TempatNugasController::class, 'destroy'])->name('tempat-nugas.destroy')->whereNumber('id');
 
     // Review routes
-    Route::post('/tempat-nugas/{id}/reviews', [\App\Http\Controllers\ReviewController::class, 'store'])->name('reviews.store')->whereNumber('id');
-    Route::delete('/reviews/{id}', [\App\Http\Controllers\ReviewController::class, 'destroy'])->name('reviews.destroy')->whereNumber('id');
+    Route::post('/tempat-nugas/{id}/reviews', [ReviewController::class, 'store'])->name('reviews.store')->whereNumber('id');
+    Route::delete('/reviews/{id}', [ReviewController::class, 'destroy'])->name('reviews.destroy')->whereNumber('id');
+
+    // Crowd report route
+    Route::post('/tempat-nugas/{id}/crowd-reports', [CrowdReportController::class, 'store'])
+        ->name('crowd-reports.store')
+        ->whereNumber('id')
+        ->middleware('throttle:10,15');
 });
 
 // Public Tempat Nugas routes
 Route::get('/tempat-nugas', [TempatNugasController::class, 'index'])->name('tempat-nugas.index');
 Route::get('/tempat-nugas/{id}', [TempatNugasController::class, 'show'])->name('tempat-nugas.show')->whereNumber('id');
+Route::get('/tempat-nugas/{id}/crowd-status', [CrowdReportController::class, 'status'])->name('crowd-reports.status')->whereNumber('id');
