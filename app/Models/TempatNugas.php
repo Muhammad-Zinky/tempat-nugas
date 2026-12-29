@@ -38,4 +38,9 @@ class TempatNugas extends Model
     {
         return $this->hasMany(Review::class);
     }
+
+    public function crowdReports()
+    {
+        return $this->hasMany(CrowdReport::class);
+    }
 }
