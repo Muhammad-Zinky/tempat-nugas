@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\TempatNugas;
+use App\Services\CrowdStatusService;
 use App\Services\RecommendationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -34,6 +35,18 @@ class TempatNugasController extends Controller
         }
 
         $places = $query->get()->toArray();
+
+        $crowdStatusService = new CrowdStatusService();
+        $crowdStatuses = $crowdStatusService->getStatusesForPlaceIds(array_column($places, 'id'));
+        foreach ($places as &$place) {
+            $place['crowd_status'] = $crowdStatuses[$place['id']] ?? [
+                'level' => null,
+                'label' => 'Belum ada laporan terbaru',
+                'active_reports_count' => 0,
+                'last_reported_at' => null,
+            ];
+        }
+        unset($place);
 
         // Default weights: [distance, price, wifi, outlets, noise]
         $weights = $request->input('weights', [0.2, 0.2, 0.2, 0.2, 0.2]);
@@ -71,7 +84,9 @@ class TempatNugasController extends Controller
             $totalReviews = $tempatNugas->reviews->count();
         }
 
-        return view('tempat-nugas.show', compact('tempatNugas', 'averageRating', 'totalReviews'));
+        $crowdStatus = (new CrowdStatusService())->getCurrentStatus($tempatNugas);
+
+        return view('tempat-nugas.show', compact('tempatNugas', 'averageRating', 'totalReviews', 'crowdStatus'));
     }
 
     // Admin: Show create form
