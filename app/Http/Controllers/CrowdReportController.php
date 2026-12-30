@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\CrowdStatusUpdated;
 use App\Exceptions\CrowdReportException;
 use App\Models\TempatNugas;
 use App\Services\CrowdStatusService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class CrowdReportController extends Controller
 {
@@ -68,6 +71,15 @@ class CrowdReportController extends Controller
             return $this->errorResponse($request, $e->getMessage(), $e->statusCode);
         } finally {
             $lock->release();
+        }
+
+        try {
+            CrowdStatusUpdated::dispatch($tempatNugas->id, $currentStatus);
+        } catch (Throwable $e) {
+            Log::error('Gagal mengirim broadcast status ramai.', [
+                'tempat_nugas_id' => $tempatNugas->id,
+                'error' => $e->getMessage(),
+            ]);
         }
 
         if ($request->expectsJson()) {
