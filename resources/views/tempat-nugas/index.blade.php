@@ -29,7 +29,7 @@
         </div>
     </nav>
 
-    <div class="max-w-7xl mx-auto px-4 py-8">
+    <div class="max-w-7xl mx-auto px-4 py-8" data-crowd-statuses-url="{{ route('crowd-reports.statuses') }}">
         <div class="flex flex-col md:flex-row justify-between items-center mb-6 gap-4">
             <h1 class="text-3xl font-bold text-gray-800">Rekomendasi Tempat Nugas & Peta</h1>
             
@@ -142,6 +142,33 @@
                                 <h3 class="text-xl font-bold text-gray-800">{{ $tempat['name'] }}</h3>
                                 <span class="bg-green-100 text-green-800 text-xs px-2.5 py-0.5 rounded font-bold">Skor: {{ number_format($tempat['score'], 2) }}</span>
                             </div>
+                            @php
+                                $cStatus = $tempat['crowd_status'] ?? ['level' => null, 'label' => 'Belum ada laporan terbaru', 'active_reports_count' => 0];
+                                $cLevel = $cStatus['level'] ?? null;
+                                $cBadgeClass = match ($cLevel) {
+                                    1 => 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                                    2 => 'bg-amber-100 text-amber-800 border-amber-200',
+                                    3 => 'bg-rose-100 text-rose-800 border-rose-200',
+                                    default => 'bg-gray-100 text-gray-600 border-gray-200',
+                                };
+                                $cIcon = match ($cLevel) {
+                                    1 => '🟢',
+                                    2 => '🟡',
+                                    3 => '🔴',
+                                    default => '⚪',
+                                };
+                            @endphp
+                            <div class="mb-3">
+                                <span data-crowd-badge="{{ $tempat['id'] }}"
+                                      data-crowd-variant="compact"
+                                      class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border {{ $cBadgeClass }}">
+                                    @if($cLevel)
+                                        {{ $cIcon }} {{ $cStatus['label'] }} ({{ (int) $cStatus['active_reports_count'] }} laporan)
+                                    @else
+                                        {{ $cIcon }} Belum ada laporan terbaru
+                                    @endif
+                                </span>
+                            </div>
                             <p class="text-gray-600 text-sm mb-4 line-clamp-2">{{ $tempat['description'] }}</p>
                             <div class="text-xs text-gray-500 space-y-1">
                                 <p>📍 Kota: {{ $tempat['city'] }}</p>
@@ -181,6 +208,33 @@
                                 <div class="flex justify-between items-start mb-2">
                                     <h3 class="text-xl font-bold text-gray-700">{{ $tempat['name'] }}</h3>
                                     <span class="bg-red-100 text-red-800 text-xs px-2.5 py-0.5 rounded font-bold">Tutup</span>
+                                </div>
+                                @php
+                                    $cStatus = $tempat['crowd_status'] ?? ['level' => null, 'label' => 'Belum ada laporan terbaru', 'active_reports_count' => 0];
+                                    $cLevel = $cStatus['level'] ?? null;
+                                    $cBadgeClass = match ($cLevel) {
+                                        1 => 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                                        2 => 'bg-amber-100 text-amber-800 border-amber-200',
+                                        3 => 'bg-rose-100 text-rose-800 border-rose-200',
+                                        default => 'bg-gray-100 text-gray-600 border-gray-200',
+                                    };
+                                    $cIcon = match ($cLevel) {
+                                        1 => '🟢',
+                                        2 => '🟡',
+                                        3 => '🔴',
+                                        default => '⚪',
+                                    };
+                                @endphp
+                                <div class="mb-3">
+                                    <span data-crowd-badge="{{ $tempat['id'] }}"
+                                          data-crowd-variant="compact"
+                                          class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border {{ $cBadgeClass }}">
+                                        @if($cLevel)
+                                            {{ $cIcon }} {{ $cStatus['label'] }} ({{ (int) $cStatus['active_reports_count'] }} laporan)
+                                        @else
+                                            {{ $cIcon }} Belum ada laporan terbaru
+                                        @endif
+                                    </span>
                                 </div>
                                 <p class="text-gray-500 text-sm mb-4 line-clamp-2">{{ $tempat['description'] }}</p>
                                 <div class="text-xs text-gray-400 space-y-1">
