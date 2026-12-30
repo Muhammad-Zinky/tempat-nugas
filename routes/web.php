@@ -47,5 +47,6 @@ Route::middleware('auth')->group(function () {
 
 // Public Tempat Nugas routes
 Route::get('/tempat-nugas', [TempatNugasController::class, 'index'])->name('tempat-nugas.index');
+Route::get('/tempat-nugas/crowd-statuses', [CrowdReportController::class, 'statuses'])->name('crowd-reports.statuses');
 Route::get('/tempat-nugas/{id}', [TempatNugasController::class, 'show'])->name('tempat-nugas.show')->whereNumber('id');
 Route::get('/tempat-nugas/{id}/crowd-status', [CrowdReportController::class, 'status'])->name('crowd-reports.status')->whereNumber('id');
