@@ -2,11 +2,17 @@
 
 namespace Tests\Feature;
 
+use App\Events\CrowdStatusUpdated;
 use App\Models\CrowdReport;
 use App\Models\TempatNugas;
 use App\Models\User;
+use Illuminate\Broadcasting\Broadcasters\Broadcaster;
+use Illuminate\Broadcasting\BroadcastException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Broadcast;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Log;
 use Tests\TestCase;
 
 class CrowdReportTest extends TestCase
@@ -210,5 +216,105 @@ class CrowdReportTest extends TestCase
             ->assertJsonPath('crowd_status.level', CrowdReport::LEVEL_SEPI)
             ->assertJsonPath('crowd_status.label', 'Sepi')
             ->assertJsonPath('crowd_status.active_reports_count', 1);
+    }
+
+    public function test_crowd_status_updated_event_is_dispatched_without_user_data(): void
+    {
+        Event::fake([CrowdStatusUpdated::class]);
+
+        $user = User::factory()->create(['role' => 'user']);
+        $tempat = TempatNugas::factory()->create([
+            'latitude' => -6.914744,
+            'longitude' => 107.609810,
+        ]);
+
+        $this->actingAs($user)->postJson(route('crowd-reports.store', $tempat->id), [
+            'crowd_level' => CrowdReport::LEVEL_RAMAI,
+            'latitude' => -6.914744,
+            'longitude' => 107.609810,
+        ])->assertStatus(201);
+
+        Event::assertDispatched(CrowdStatusUpdated::class, function (CrowdStatusUpdated $event) use ($tempat) {
+            $payload = $event->broadcastWith();
+            $channelNames = array_map(fn ($ch) => $ch->name, $event->broadcastOn());
+
+            $this->assertEquals(
+                ['tempat_nugas_id', 'level', 'label', 'active_reports_count', 'last_reported_at'],
+                array_keys($payload)
+            );
+            $this->assertArrayNotHasKey('user', $payload);
+            $this->assertArrayNotHasKey('user_id', $payload);
+            $this->assertArrayNotHasKey('latitude', $payload);
+            $this->assertArrayNotHasKey('longitude', $payload);
+            $this->assertContains('tempat-nugas', $channelNames);
+            $this->assertContains("tempat-nugas.{$tempat->id}", $channelNames);
+
+            return $payload['tempat_nugas_id'] === $tempat->id
+                && $payload['level'] === CrowdReport::LEVEL_RAMAI
+                && $payload['label'] === 'Ramai'
+                && $payload['active_reports_count'] === 1
+                && ! empty($payload['last_reported_at']);
+        });
+    }
+
+    public function test_report_remains_saved_and_error_is_logged_when_broadcast_fails(): void
+    {
+        Broadcast::extend('failing', function () {
+            return new class extends Broadcaster
+            {
+                public function auth($request)
+                {
+                    return null;
+                }
+
+                public function validAuthenticationResponse($request, $result)
+                {
+                    return null;
+                }
+
+                public function broadcast(array $channels, $event, array $payload = [])
+                {
+                    throw new BroadcastException('Koneksi ke server Reverb terputus.');
+                }
+            };
+        });
+
+        config([
+            'broadcasting.default' => 'failing',
+            'broadcasting.connections.failing' => ['driver' => 'failing'],
+        ]);
+
+        Log::spy();
+
+        $user = User::factory()->create(['role' => 'user']);
+        $tempat = TempatNugas::factory()->create([
+            'latitude' => -6.914744,
+            'longitude' => 107.609810,
+        ]);
+
+        $response = $this->actingAs($user)->postJson(route('crowd-reports.store', $tempat->id), [
+            'crowd_level' => CrowdReport::LEVEL_SEDANG,
+            'latitude' => -6.914744,
+            'longitude' => 107.609810,
+        ]);
+
+        // Response tetap sukses 201 dan laporan tetap tersimpan di database
+        $response->assertStatus(201)
+            ->assertJsonPath('crowd_status.level', CrowdReport::LEVEL_SEDANG)
+            ->assertJsonPath('crowd_status.label', 'Sedang');
+
+        $this->assertDatabaseHas('crowd_reports', [
+            'tempat_nugas_id' => $tempat->id,
+            'user_id' => $user->id,
+            'crowd_level' => CrowdReport::LEVEL_SEDANG,
+        ]);
+
+        // Kegagalan broadcast dicatat ke log error
+        Log::shouldHaveReceived('error')
+            ->once()
+            ->withArgs(fn (string $message, array $context) => str_contains($message, 'Gagal mengirim broadcast status ramai')
+                && ($context['tempat_nugas_id'] ?? null) === $tempat->id
+                && str_contains($context['error'] ?? '', 'Koneksi ke server Reverb terputus')
+            );
     }
 }
