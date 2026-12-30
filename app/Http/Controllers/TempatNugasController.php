@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\TempatNugas;
 use App\Services\CrowdStatusService;
-use App\Services\RecommendationService;
+use App\Services\ScoringService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -56,8 +56,8 @@ class TempatNugasController extends Controller
         $userLng = $request->input('user_lng');
         $targetTime = $request->input('target_time');
 
-        $recommendationService = new RecommendationService();
-        $result = $recommendationService->getRecommendations(
+        $scoringService = new ScoringService();
+        $result = $scoringService->getRecommendations(
             $places,
             $weights,
             $userLat !== null ? (float)$userLat : null,
