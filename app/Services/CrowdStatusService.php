@@ -130,6 +130,48 @@ class CrowdStatusService
             ->unique('user_id')
             ->values();
 
+        return $this->summarizeLatestReports($latestActivePerUser);
+    }
+
+    /**
+     * Ambil status ramai terkini untuk banyak tempat sekaligus (1 query, tanpa N+1).
+     *
+     * @param  array<int, int>  $placeIds
+     * @return array<int, array{level: ?int, label: string, active_reports_count: int, last_reported_at: ?string}>
+     */
+    public function getStatusesForPlaceIds(array $placeIds): array
+    {
+        if (empty($placeIds)) {
+            return [];
+        }
+
+        $activeReportsByPlace = CrowdReport::query()
+            ->whereIn('tempat_nugas_id', $placeIds)
+            ->active()
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get()
+            ->groupBy('tempat_nugas_id');
+
+        $statuses = [];
+
+        foreach ($placeIds as $placeId) {
+            $latestActivePerUser = ($activeReportsByPlace->get($placeId) ?? collect())
+                ->unique('user_id')
+                ->values();
+
+            $statuses[(int) $placeId] = $this->summarizeLatestReports($latestActivePerUser);
+        }
+
+        return $statuses;
+    }
+
+    /**
+     * @param  \Illuminate\Support\Collection<int, CrowdReport>  $latestActivePerUser
+     * @return array{level: ?int, label: string, active_reports_count: int, last_reported_at: ?string}
+     */
+    private function summarizeLatestReports($latestActivePerUser): array
+    {
         if ($latestActivePerUser->isEmpty()) {
             return [
                 'level' => null,
