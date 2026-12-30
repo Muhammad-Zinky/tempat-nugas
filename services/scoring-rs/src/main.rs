@@ -1,16 +1,6 @@
-use axum::{Json, Router, routing::get};
-use serde::Serialize;
+use scoring_rs::build_router;
 use std::net::SocketAddr;
 use tokio::net::TcpListener;
-
-#[derive(Serialize)]
-struct HealthResponse {
-    status: &'static str,
-}
-
-async fn health() -> Json<HealthResponse> {
-    Json(HealthResponse { status: "ok" })
-}
 
 #[tokio::main]
 async fn main() {
@@ -20,7 +10,7 @@ async fn main() {
         .unwrap_or(8081);
 
     let addr = SocketAddr::from(([127, 0, 0, 1], port));
-    let app = Router::new().route("/health", get(health));
+    let app = build_router();
 
     let listener = TcpListener::bind(addr)
         .await
