@@ -317,4 +317,50 @@ class CrowdReportTest extends TestCase
                 && str_contains($context['error'] ?? '', 'Koneksi ke server Reverb terputus')
             );
     }
+
+    public function test_batch_statuses_endpoint_and_views_display_crowd_badges(): void
+    {
+        $user = User::factory()->create(['role' => 'user']);
+        $tempatRamai = TempatNugas::factory()->create([
+            'name' => 'Kafe Ramai Sekali',
+            'latitude' => -6.914744,
+            'longitude' => 107.609810,
+            'open_time' => '08:00:00',
+            'close_time' => '22:00:00',
+        ]);
+        $tempatKosong = TempatNugas::factory()->create([
+            'name' => 'Kafe Belum Dilaporkan',
+            'open_time' => '08:00:00',
+            'close_time' => '22:00:00',
+        ]);
+
+        Event::fake([CrowdStatusUpdated::class]);
+
+        $this->actingAs($user)->postJson(route('crowd-reports.store', $tempatRamai->id), [
+            'crowd_level' => CrowdReport::LEVEL_RAMAI,
+            'latitude' => -6.914744,
+            'longitude' => 107.609810,
+        ])->assertStatus(201);
+
+        // Endpoint batch status untuk penyegaran berkala halaman daftar
+        $this->getJson(route('crowd-reports.statuses', ['ids' => "{$tempatRamai->id},{$tempatKosong->id}"]))
+            ->assertStatus(200)
+            ->assertJsonPath("statuses.{$tempatRamai->id}.label", 'Ramai')
+            ->assertJsonPath("statuses.{$tempatKosong->id}.label", 'Belum ada laporan terbaru');
+
+        // Halaman daftar menampilkan badge status ramai
+        $this->get(route('tempat-nugas.index', ['target_time' => '12:00']))
+            ->assertStatus(200)
+            ->assertSee('Ramai (1 laporan)')
+            ->assertSee('Belum ada laporan terbaru');
+
+        // Halaman detail menampilkan badge status dan tombol lapor Sepi/Sedang/Ramai
+        $this->get(route('tempat-nugas.show', $tempatRamai->id))
+            ->assertStatus(200)
+            ->assertSee('Status Keramaian Real-Time')
+            ->assertSee('1 pelapor aktif')
+            ->assertSee('Sepi')
+            ->assertSee('Sedang')
+            ->assertSee('Ramai');
+    }
 }
