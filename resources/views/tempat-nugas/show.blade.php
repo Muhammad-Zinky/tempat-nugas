@@ -57,6 +57,86 @@
 
                 <p class="text-gray-700 mb-6 leading-relaxed">{{ $tempatNugas->description }}</p>
 
+                @php
+                    $crowdLevel = $crowdStatus['level'] ?? null;
+                    $crowdLabel = $crowdStatus['label'] ?? 'Belum ada laporan terbaru';
+                    $crowdCount = (int) ($crowdStatus['active_reports_count'] ?? 0);
+                    $crowdBadgeClass = match ($crowdLevel) {
+                        1 => 'bg-emerald-100 text-emerald-800 border-emerald-200',
+                        2 => 'bg-amber-100 text-amber-800 border-amber-200',
+                        3 => 'bg-rose-100 text-rose-800 border-rose-200',
+                        default => 'bg-gray-100 text-gray-600 border-gray-200',
+                    };
+                    $crowdIcon = match ($crowdLevel) {
+                        1 => '🟢',
+                        2 => '🟡',
+                        3 => '🔴',
+                        default => '⚪',
+                    };
+                @endphp
+
+                <!-- Live Crowd Status & Report Panel -->
+                <div id="crowd-report-panel"
+                     data-place-id="{{ $tempatNugas->id }}"
+                     data-report-url="{{ route('crowd-reports.store', $tempatNugas->id) }}"
+                     data-status-url="{{ route('crowd-reports.status', $tempatNugas->id) }}"
+                     data-login-url="{{ route('login') }}"
+                     data-authenticated="{{ auth()->check() ? '1' : '0' }}"
+                     class="bg-blue-50/60 border border-blue-100 rounded-lg p-6 mb-6">
+                    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <div>
+                            <h3 class="font-bold text-gray-800 text-base mb-1">👥 Status Keramaian Real-Time</h3>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span data-crowd-badge="{{ $tempatNugas->id }}"
+                                      data-crowd-variant="detail"
+                                      class="inline-flex items-center px-3 py-1 rounded-full text-sm font-semibold border {{ $crowdBadgeClass }}">
+                                    {{ $crowdIcon }} {{ $crowdLabel }}
+                                </span>
+                                <span data-crowd-meta="{{ $tempatNugas->id }}" class="text-xs text-gray-600">
+                                    @if($crowdLevel && $crowdCount > 0)
+                                        {{ $crowdCount }} pelapor aktif · diperbarui {{ !empty($crowdStatus['last_reported_at']) ? \Carbon\Carbon::parse($crowdStatus['last_reported_at'])->diffForHumans() : 'baru saja' }}
+                                    @else
+                                        Belum ada laporan dalam {{ config('crowd.expiration_minutes', 60) }} menit terakhir
+                                    @endif
+                                </span>
+                            </div>
+                        </div>
+
+                        <div>
+                            <p class="text-xs font-semibold text-gray-700 mb-2">
+                                Sedang di sini? Laporkan kondisi sekarang (radius {{ config('crowd.max_distance_meters', 300) }}m):
+                            </p>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button"
+                                        data-crowd-report-btn
+                                        data-level="1"
+                                        class="px-3.5 py-2 rounded-md text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition cursor-pointer">
+                                    🟢 Sepi
+                                </button>
+                                <button type="button"
+                                        data-crowd-report-btn
+                                        data-level="2"
+                                        class="px-3.5 py-2 rounded-md text-sm font-semibold bg-amber-500 text-white hover:bg-amber-600 transition cursor-pointer">
+                                    🟡 Sedang
+                                </button>
+                                <button type="button"
+                                        data-crowd-report-btn
+                                        data-level="3"
+                                        class="px-3.5 py-2 rounded-md text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 transition cursor-pointer">
+                                    🔴 Ramai
+                                </button>
+                            </div>
+                            @guest
+                                <p class="text-xs text-gray-500 mt-1.5">
+                                    Klik salah satu tombol di atas untuk <a href="{{ route('login') }}" class="text-blue-600 underline">login</a> terlebih dahulu.
+                                </p>
+                            @endguest
+                        </div>
+                    </div>
+
+                    <div id="crowd-report-feedback" class="hidden" role="status" aria-live="polite"></div>
+                </div>
+
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-6 bg-gray-50 p-6 rounded-lg mb-6">
                     <div>
                         <h3 class="font-bold text-gray-800 mb-2">📍 Alamat & Lokasi</h3>
