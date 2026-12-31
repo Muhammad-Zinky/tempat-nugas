@@ -14,5 +14,5 @@ Login, data tempat nugas, dan review.
 - Selesai: login/role admin, data tempat, review, peta,
   skor rekomendasi (RecommendationService),
   tahap 3 status ramai real-time (Laravel Reverb),
-  tahap 4 skor di Rust (Axum) dengan fallback ke PHP
-- Berikutnya: tahap 5 ringkasan review AI
+  tahap 4 skor di Rust (Axum) dengan fallback ke PHP,
+  tahap 5 ringkasan review AI (Gemini API via Laravel Queue)
