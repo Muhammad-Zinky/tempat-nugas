@@ -186,6 +186,34 @@
                 <div class="mt-10 border-t pt-8">
                     <h2 class="text-2xl font-bold text-gray-800 mb-6">Ulasan & Rating ({{ $totalReviews }})</h2>
 
+                    @php
+                        $minSummaryReviews = (int) config('ai.review_summary.min_reviews', 3);
+                    @endphp
+
+                    <!-- AI Review Summary Box -->
+                    <div id="ai-review-summary" class="mb-8 rounded-lg border border-indigo-100 bg-indigo-50/60 p-5">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <h3 class="text-sm font-bold text-indigo-900">✨ Ringkasan Ulasan AI</h3>
+                            @if($totalReviews >= $minSummaryReviews && filled($tempatNugas->review_summary) && $tempatNugas->review_summary_updated_at)
+                                <span class="text-xs text-indigo-600">
+                                    Diperbarui {{ $tempatNugas->review_summary_updated_at->diffForHumans() }}
+                                </span>
+                            @endif
+                        </div>
+
+                        @if($totalReviews >= $minSummaryReviews && filled($tempatNugas->review_summary))
+                            <p class="text-sm text-gray-700 leading-relaxed">{{ $tempatNugas->review_summary }}</p>
+                        @elseif($totalReviews < $minSummaryReviews)
+                            <p class="text-xs text-gray-600">
+                                Ringkasan otomatis akan muncul setelah minimal {{ $minSummaryReviews }} ulasan (saat ini {{ $totalReviews }} ulasan).
+                            </p>
+                        @else
+                            <p class="text-xs text-gray-600">
+                                Ringkasan AI untuk ulasan terbaru belum tersedia saat ini.
+                            </p>
+                        @endif
+                    </div>
+
                     @auth
                         @php
                             $userReview = $tempatNugas->reviews->where('user_id', auth()->id())->first();
