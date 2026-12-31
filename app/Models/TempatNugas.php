@@ -27,7 +27,17 @@ class TempatNugas extends Model
         'power_outlets',
         'noise_level',
         'image',
+        'review_summary',
+        'review_summary_hash',
+        'review_summary_updated_at',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'review_summary_updated_at' => 'datetime',
+        ];
+    }
 
     public function user()
     {
