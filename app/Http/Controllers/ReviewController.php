@@ -2,12 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Jobs\GenerateReviewSummaryJob;
 use App\Models\Review;
 use App\Models\TempatNugas;
+use App\Services\ReviewSummaryService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class ReviewController extends Controller
 {
+    public function __construct(
+        private readonly ReviewSummaryService $reviewSummaryService = new ReviewSummaryService(),
+    ) {}
+
     public function store(Request $request, $id)
     {
         $tempatNugas = TempatNugas::findOrFail($id);
@@ -33,6 +41,8 @@ class ReviewController extends Controller
             'comment' => $validated['comment'],
         ]);
 
+        $this->dispatchSummaryIfEligible($tempatNugas);
+
         return redirect()->route('tempat-nugas.show', $tempatNugas->id)->with('success', 'Ulasan berhasil dikirim.');
     }
 
@@ -45,8 +55,35 @@ class ReviewController extends Controller
             abort(403, 'Unauthorized. Anda tidak memiliki hak untuk menghapus ulasan ini.');
         }
 
+        $tempatNugas = $review->tempatNugas;
         $review->delete();
 
+        if ($tempatNugas) {
+            // Sembunyikan ringkasan lama segera setelah ada ulasan dihapus agar tidak menampilkan isi basi
+            // meskipun ringkasan baru masih dalam antrean atau gagal dibuat.
+            $this->reviewSummaryService->clearSummary($tempatNugas);
+            $this->dispatchSummaryIfEligible($tempatNugas);
+        }
+
         return back()->with('success', 'Ulasan berhasil dihapus.');
+    }
+
+    private function dispatchSummaryIfEligible(TempatNugas $tempatNugas): void
+    {
+        $minReviews = (int) config('ai.review_summary.min_reviews', 3);
+        $reviewCount = Review::where('tempat_nugas_id', $tempatNugas->id)->count();
+
+        if ($reviewCount < $minReviews) {
+            return;
+        }
+
+        try {
+            GenerateReviewSummaryJob::dispatch($tempatNugas->id);
+        } catch (Throwable $e) {
+            Log::warning('Gagal menjadwalkan atau memproses ringkasan review AI.', [
+                'tempat_nugas_id' => $tempatNugas->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 }
